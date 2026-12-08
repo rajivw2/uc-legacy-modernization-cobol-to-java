@@ -10,7 +10,7 @@ Reference implementation: `java/cbact01c/` (port of `app/cbl/CBACT01C.cbl`). Cop
 ## Environment
 - Needs `cobc` (apt `gnucobol3`), `mvn` and JDK 17. The repo blueprint installs them.
 - Ubuntu Maven 3.6 defaults to Java 5: every new `pom.xml` must set `maven.compiler.release` 17.
-- If Maven Central returns HTTP 429, delete `~/.m2/repository` (it caches the error body as a POM) and use the mirror `https://maven-central.storage-download.googleapis.com/maven2/` in `~/.m2/settings.xml`.
+- If Maven Central returns HTTP 429, switch `~/.m2/settings.xml` to the mirror `https://maven-central.storage-download.googleapis.com/maven2/`. Maven may have cached the error body as a POM (`Non-parseable POM`): delete only the artifact directories those errors name, plus `find ~/.m2/repository -name '*.lastUpdated' -delete`. Don't wipe the whole repository, which can hold locally installed artifacts.
 
 ## 1. Analyse before writing code
 Read the full program plus every `COPY` member (`app/cpy`), any called routine (`app/asm`, `app/maclib`, other `app/cbl`), and the JCL in `app/jcl` that runs it (DD names, record formats, VSAM `KEYS(len offset)`). Write down:
