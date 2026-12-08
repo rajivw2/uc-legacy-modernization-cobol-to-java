@@ -5,7 +5,6 @@ import static com.carddemo.batch.cbact01c.model.AccountRecord.AMOUNT_SCALE;
 
 import com.carddemo.batch.cbact01c.codec.DateFormatConverter;
 import com.carddemo.batch.cbact01c.codec.DateFormatConverter.DateLayout;
-import com.carddemo.batch.cbact01c.codec.PackedDecimal;
 import com.carddemo.batch.cbact01c.codec.ZonedDecimal;
 import com.carddemo.batch.cbact01c.io.FileStatusException;
 import com.carddemo.batch.cbact01c.io.KsdsAccountFile;
@@ -35,10 +34,7 @@ import java.util.List;
  * </ul>
  *
  * <p>Output is byte-for-byte what the COBOL program produces under GnuCOBOL
- * ({@code -std=ibm -fsign=EBCDIC}), including two quirks of the original:
- * the cycle debit in OUTFILE is only assigned when the account's debit is zero, so other
- * accounts inherit the previous record's value (low-values for the first record), and
- * OUTFILE/ARRYFILE/VBRCFILE are never explicitly closed (harmless here).
+ * ({@code -std=ibm -fsign=EBCDIC}).
  */
 public final class AccountExtractJob {
 
@@ -50,9 +46,6 @@ public final class AccountExtractJob {
 
     private final JobFiles files;
     private final Sysout sysout;
-
-    /** Last value of OUT-ACCT-CURR-CYC-DEBIT; the FD record area starts as low-values. */
-    private byte[] outCycleDebit = new byte[PackedDecimal.length(AMOUNT_DIGITS)];
 
     public AccountExtractJob(JobFiles files, Sysout sysout) {
         this.files = files;
@@ -94,6 +87,9 @@ public final class AccountExtractJob {
 
                 sysout.display(account.imageWithNormalizedSigns());
             }
+            close(outFile, "ERROR CLOSING OUTFILE");
+            close(arrayFile, "ERROR CLOSING ARRAYFILE");
+            close(vbrcFile, "ERROR CLOSING VBRC FILE");
         } catch (FileStatusException e) {
             sysout.display("ACCOUNT FILE WRITE STATUS IS:", e.fileStatus());
             throw abendWith(e.fileStatus());
@@ -103,9 +99,9 @@ public final class AccountExtractJob {
     AccountOutRecord toOutRecord(AccountRecord account) {
         String reissue = DateFormatConverter.convert(
                 account.reissueDate(), DateLayout.YYYY_MM_DD, DateLayout.YYYYMMDD);
-        if (account.currentCycleDebit().isZero()) {
-            outCycleDebit = PackedDecimal.encode(DEFAULT_CYCLE_DEBIT, AMOUNT_DIGITS, AMOUNT_SCALE);
-        }
+        BigDecimal cycleDebit = account.currentCycleDebit().isZero()
+                ? DEFAULT_CYCLE_DEBIT
+                : account.currentCycleDebit().value();
         return new AccountOutRecord(
                 account.id(),
                 account.activeStatus(),
@@ -116,7 +112,7 @@ public final class AccountExtractJob {
                 account.expirationDate(),
                 padRight(reissue, REISSUE_DATE_LENGTH),
                 account.currentCycleCredit(),
-                outCycleDebit,
+                cycleDebit,
                 account.groupId());
     }
 
@@ -158,6 +154,15 @@ public final class AccountExtractJob {
     private RecordWriter openOutput(java.nio.file.Path path, String message) throws Abend {
         try {
             return RecordWriter.open(path);
+        } catch (FileStatusException e) {
+            sysout.display(message, e.fileStatus());
+            throw abendWith(e.fileStatus());
+        }
+    }
+
+    private void close(RecordWriter writer, String message) throws Abend {
+        try {
+            writer.close();
         } catch (FileStatusException e) {
             sysout.display(message, e.fileStatus());
             throw abendWith(e.fileStatus());

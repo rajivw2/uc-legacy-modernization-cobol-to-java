@@ -11,20 +11,15 @@ order. For each account it prints the fields to SYSOUT and writes three extract 
 
 | DD | Record | Length | Content |
 |---|---|---|---|
-| `OUTFILE` | `OUT-ACCT-REC` | 107 fixed | Account fields. The reissue date is converted to `YYYYMMDD` by the assembler routine `COBDATFT` (copybook `CODATECN`). `OUT-ACCT-CURR-CYC-DEBIT` is `COMP-3` and is set to 2525.00 when the account's cycle debit is zero. |
+| `OUTFILE` | `OUT-ACCT-REC` | 107 fixed | Account fields. The reissue date is converted to `YYYYMMDD` by the assembler routine `COBDATFT` (copybook `CODATECN`). `OUT-ACCT-CURR-CYC-DEBIT` is `COMP-3` and is set to 2525.00 when the account's cycle debit is zero, otherwise to the account's cycle debit. |
 | `ARRYFILE` | `ARR-ARRAY-REC` | 110 fixed | Account id plus `OCCURS 5` slots of (balance, `COMP-3` debit): (bal, 1005.00), (bal, 1525.00), (-1025.00, -2500.00), and two `INITIALIZE`d slots. |
 | `VBRCFILE` | `VBRC-REC1` / `VBRC-REC2` | variable, 12 and 39 | (id, status) and (id, balance, credit limit, reissue year). |
 
-If any file fails to open, read or write, the program prints the file status
+If any file fails to open, read, write or close, the program prints the file status
 (`9910-DISPLAY-IO-STATUS`) and abends with code 999 (`CEE3ABD`).
 
 ### Quirks kept in the Java port
 
-* `OUT-ACCT-CURR-CYC-DEBIT` is only assigned when the account's debit is zero. Any other
-  account keeps the value left in the record area by the previous record: 2525.00, or
-  low-values (`00` bytes, not valid packed data) if it is the first record. This looks like a
-  bug in the original program.
-* `OUTFILE`, `ARRYFILE` and `VBRCFILE` are never explicitly closed.
 * `COBDATFT` only moves bytes. A blank or badly formatted reissue date is passed through
   rearranged, and `OUT-ACCT-REISSUE-DATE` always ends with 2 spaces.
 

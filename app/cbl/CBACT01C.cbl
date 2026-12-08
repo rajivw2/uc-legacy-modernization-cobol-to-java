@@ -154,6 +154,9 @@
            END-PERFORM.
 
            PERFORM 9000-ACCTFILE-CLOSE.
+           PERFORM 9100-OUTFILE-CLOSE.
+           PERFORM 9200-ARRFILE-CLOSE.
+           PERFORM 9300-VBRFILE-CLOSE.
 
            DISPLAY 'END OF EXECUTION OF PROGRAM CBACT01C'.
 
@@ -235,6 +238,8 @@
            MOVE   ACCT-CURR-CYC-CREDIT    TO   OUT-ACCT-CURR-CYC-CREDIT.
            IF  ACCT-CURR-CYC-DEBIT EQUAL TO ZERO
                MOVE 2525.00         TO   OUT-ACCT-CURR-CYC-DEBIT
+           ELSE
+               MOVE ACCT-CURR-CYC-DEBIT TO OUT-ACCT-CURR-CYC-DEBIT
            END-IF.
            MOVE   ACCT-GROUP-ID           TO   OUT-ACCT-GROUP-ID.
            EXIT.
@@ -398,6 +403,60 @@
            ELSE
                DISPLAY 'ERROR CLOSING ACCOUNT FILE'
                MOVE ACCTFILE-STATUS TO IO-STATUS
+               PERFORM 9910-DISPLAY-IO-STATUS
+               PERFORM 9999-ABEND-PROGRAM
+           END-IF
+           EXIT.
+      *---------------------------------------------------------------*
+       9100-OUTFILE-CLOSE.
+           MOVE 8 TO APPL-RESULT.
+           CLOSE OUT-FILE
+           IF  OUTFILE-STATUS = '00'
+               MOVE 0 TO APPL-RESULT
+           ELSE
+               MOVE 12 TO APPL-RESULT
+           END-IF
+           IF  APPL-AOK
+               CONTINUE
+           ELSE
+               DISPLAY 'ERROR CLOSING OUTFILE'  OUTFILE-STATUS
+               MOVE  OUTFILE-STATUS TO IO-STATUS
+               PERFORM 9910-DISPLAY-IO-STATUS
+               PERFORM 9999-ABEND-PROGRAM
+           END-IF
+           EXIT.
+      *---------------------------------------------------------------*
+       9200-ARRFILE-CLOSE.
+           MOVE 8 TO APPL-RESULT.
+           CLOSE ARRY-FILE
+           IF  ARRYFILE-STATUS = '00'
+               MOVE 0 TO APPL-RESULT
+           ELSE
+               MOVE 12 TO APPL-RESULT
+           END-IF
+           IF  APPL-AOK
+               CONTINUE
+           ELSE
+               DISPLAY 'ERROR CLOSING ARRAYFILE'  ARRYFILE-STATUS
+               MOVE  ARRYFILE-STATUS TO IO-STATUS
+               PERFORM 9910-DISPLAY-IO-STATUS
+               PERFORM 9999-ABEND-PROGRAM
+           END-IF
+           EXIT.
+      *---------------------------------------------------------------*
+       9300-VBRFILE-CLOSE.
+           MOVE 8 TO APPL-RESULT.
+           CLOSE VBRC-FILE
+           IF  VBRCFILE-STATUS = '00'
+               MOVE 0 TO APPL-RESULT
+           ELSE
+               MOVE 12 TO APPL-RESULT
+           END-IF
+           IF  APPL-AOK
+               CONTINUE
+           ELSE
+               DISPLAY 'ERROR CLOSING VBRC FILE'  VBRCFILE-STATUS
+               MOVE  VBRCFILE-STATUS TO IO-STATUS
                PERFORM 9910-DISPLAY-IO-STATUS
                PERFORM 9999-ABEND-PROGRAM
            END-IF

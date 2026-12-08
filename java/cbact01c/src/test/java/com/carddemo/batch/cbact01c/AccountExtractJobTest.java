@@ -1,10 +1,8 @@
 package com.carddemo.batch.cbact01c;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.carddemo.batch.cbact01c.codec.PackedDecimal;
 import com.carddemo.batch.cbact01c.io.Sysout;
 import com.carddemo.batch.cbact01c.model.AccountRecord;
 import java.io.ByteArrayOutputStream;
@@ -31,14 +29,12 @@ class AccountExtractJobTest {
     }
 
     @Test
-    void cycleDebitDefaultsOnlyWhenZeroAndOtherwiseCarriesOver() {
+    void cycleDebitDefaultsWhenZeroAndOtherwiseCopiesAccountDebit() {
         var job = new AccountExtractJob(files(), new Sysout(new ByteArrayOutputStream()));
-        byte[] lowValues = new byte[7];
-        byte[] defaulted = PackedDecimal.encode(new BigDecimal("2525.00"), 12, 2);
 
-        assertArrayEquals(lowValues, job.toOutRecord(account(1, "00000000100{")).currentCycleDebitComp3());
-        assertArrayEquals(defaulted, job.toOutRecord(account(2, ZERO)).currentCycleDebitComp3());
-        assertArrayEquals(defaulted, job.toOutRecord(account(3, "00000000100{")).currentCycleDebitComp3());
+        assertEquals(new BigDecimal("10.00"), job.toOutRecord(account(1, "00000000100{")).currentCycleDebit());
+        assertEquals(new BigDecimal("2525.00"), job.toOutRecord(account(2, ZERO)).currentCycleDebit());
+        assertEquals(new BigDecimal("-10.00"), job.toOutRecord(account(3, "00000000100}")).currentCycleDebit());
     }
 
     @Test

@@ -7,13 +7,13 @@ import static com.carddemo.batch.cbact01c.model.AccountRecord.ID_DIGITS;
 import com.carddemo.batch.cbact01c.codec.PackedDecimal;
 import com.carddemo.batch.cbact01c.codec.ZonedDecimal;
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 
 /**
  * {@code OUT-ACCT-REC} written to OUTFILE (fixed 107 bytes).
  *
- * @param currentCycleDebitComp3 the 7-byte COMP-3 field exactly as it sits in the record area;
- *     it is not always a valid packed number (see {@code AccountExtractJob})
+ * @param currentCycleDebit written as the 7-byte COMP-3 field {@code OUT-ACCT-CURR-CYC-DEBIT}
  */
 public record AccountOutRecord(
         long id,
@@ -25,17 +25,10 @@ public record AccountOutRecord(
         String expirationDate,
         String reissueDate,
         ZonedDecimal currentCycleCredit,
-        byte[] currentCycleDebitComp3,
+        BigDecimal currentCycleDebit,
         String groupId) {
 
     public static final int LENGTH = 107;
-
-    public AccountOutRecord {
-        if (currentCycleDebitComp3.length != PackedDecimal.length(AMOUNT_DIGITS)) {
-            throw new IllegalArgumentException("COMP-3 debit must be 7 bytes");
-        }
-        currentCycleDebitComp3 = currentCycleDebitComp3.clone();
-    }
 
     public byte[] toBytes() {
         var out = new ByteArrayOutputStream(LENGTH);
@@ -48,7 +41,7 @@ public record AccountOutRecord(
                 + Text.fixed(expirationDate, 10)
                 + Text.fixed(reissueDate, 10)
                 + currentCycleCredit.toZoned(AMOUNT_DIGITS, AMOUNT_SCALE)));
-        out.writeBytes(currentCycleDebitComp3);
+        out.writeBytes(PackedDecimal.encode(currentCycleDebit, AMOUNT_DIGITS, AMOUNT_SCALE));
         out.writeBytes(text(Text.fixed(groupId, 10)));
         return out.toByteArray();
     }
